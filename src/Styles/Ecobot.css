@@ -1,0 +1,308 @@
+.ecobot-wrapper {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  font-family: inherit;
+}
+
+.ecobot-trigger {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 3px solid #0d5c46;
+  background-color: #ffffff;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(13, 92, 70, 0.28);
+  position: relative;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ecobot-trigger:hover {
+  transform: scale(1.07);
+  box-shadow: 0 12px 28px rgba(13, 92, 70, 0.38);
+}
+
+.ecobot-trigger-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ecobot-status-dot {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 13px;
+  height: 13px;
+  background-color: #22c55e;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+}
+
+.ecobot-window {
+  position: absolute;
+  bottom: 76px;
+  right: 0;
+  width: 350px;
+  max-width: calc(100vw - 32px);
+  height: 460px;
+  background-color: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: ecobotFadeUp 0.22s ease-out;
+}
+
+@keyframes ecobotFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ecobot-header {
+  background: linear-gradient(135deg, #0d5c46, #137a5d);
+  color: #ffffff;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ecobot-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ecobot-header-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #ffffff;
+  background-color: #ffffff;
+}
+
+.ecobot-header-brand h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.ecobot-status-text {
+  font-size: 11px;
+  color: #bbf7d0;
+  font-weight: 600;
+}
+
+.ecobot-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ecobot-lang-btn {
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.ecobot-lang-btn:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+.ecobot-close-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #ffffff;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ecobot-close-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.ecobot-body {
+  flex: 1;
+  padding: 14px;
+  overflow-y: auto;
+  background-color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ecobot-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ecobot-row.is-bot {
+  justify-content: flex-start;
+}
+
+.ecobot-row.is-user {
+  justify-content: flex-end;
+}
+
+.ecobot-row-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.ecobot-bubble {
+  max-width: 78%;
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  word-wrap: break-word;
+  white-space: pre-line;
+  text-align: left;
+}
+
+.ecobot-bubble.rtl {
+  text-align: right;
+}
+
+.is-bot .ecobot-bubble {
+  background-color: #ffffff;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  border-bottom-left-radius: 4px;
+}
+
+.is-user .ecobot-bubble {
+  background-color: #0d5c46;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.ecobot-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ecobot-chip {
+  background-color: #f0fdf4;
+  color: #0d5c46;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.ecobot-chip:hover {
+  background-color: #dcfce7;
+}
+
+.ecobot-typing {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+.ecobot-typing span {
+  width: 6px;
+  height: 6px;
+  background-color: #94a3b8;
+  border-radius: 50%;
+  animation: ecobotBlink 1.2s infinite ease-in-out;
+}
+
+.ecobot-typing span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.ecobot-typing span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes ecobotBlink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.ecobot-footer {
+  display: flex;
+  padding: 10px;
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  gap: 8px;
+}
+
+.ecobot-footer input {
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-size: 13px;
+  outline: none;
+}
+
+.ecobot-footer input:focus {
+  border-color: #0d5c46;
+}
+
+.ecobot-footer button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background-color: #0d5c46;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ecobot-footer button:disabled {
+  background-color: #94a3b8;
+  cursor: not-allowed;
+}

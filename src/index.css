@@ -1,28 +1,46 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
-body {
+body,
+#root {
   margin: 0;
   padding: 0;
+  width: 100%;
   min-height: 100vh;
-  background: linear-gradient(
-    180deg,
-    #7be8b2 0%,
-    #bcf2d6 40%,
-    #eefbf4 100%
-  ) !important;
-  background-attachment: fixed !important;
+}
+
+body {
+  background: linear-gradient(180deg, #7be8b2 0%, #bcf2d6 40%, #eefbf4 100%);
+  background-attachment: fixed;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 .layout-wrapper,
-.home-container,
 .main-content,
 .hero-section {
-  background-color: transparent !important;
+  background-color: transparent;
 }
 
-img,
-.hero-img,
-.logo-image {
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
+img {
+  max-width: 100%;
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (max-width: 768px) {
+  body {
+    background-attachment: scroll;
+  }
 }

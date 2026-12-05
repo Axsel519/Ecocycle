@@ -1,7 +1,17 @@
-import { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import Header from "../Components/Header";
 import "../Styles/Create-Account.css";
+
+const REGISTER_API = "http://localhost:5000/api/auth/register";
+
+const getPasswordChecks = (password) => ({
+  minLength: password.length >= 8,
+  hasUpper: /[A-Z]/.test(password),
+  hasLower: /[a-z]/.test(password),
+  hasNumber: /\d/.test(password),
+  hasSpecial: /[!@#$%^&*(),.?":{}|<>_\-\\[\]/~`+=;]/.test(password),
+});
 
 function CreateAccount() {
   const navigate = useNavigate();
@@ -10,7 +20,7 @@ function CreateAccount() {
     firstName: "",
     lastName: "",
     nationalId: "",
-    registrationType: "",
+    registrationType: "personal",
     address: "",
     phone: "",
     email: "",
@@ -18,113 +28,131 @@ function CreateAccount() {
     confirmPassword: "",
   });
 
-  const [profileImageBase64, setProfileImageBase64] = useState("");
-  const [profileImagePreview, setProfileImagePreview] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
 
-  const handleInputChange = (e) => {
-    const { id, value } = e.target;
+  const passwordChecks = getPasswordChecks(formData.password);
+  const isStrongPassword = Object.values(passwordChecks).every(Boolean);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [id]: value,
+      [name]: value,
     }));
   };
 
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setProfileImagePreview(URL.createObjectURL(file));
-
-      // تحويل الصورة إلى Base64 لإرسالها وتخزينها كـ avatarUrl
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileImageBase64(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
+  const handleNationalIdChange = (e) => {
+    const digitsOnly = e.target.value.replace(/\D/g, "");
+    setFormData((prev) => ({
+      ...prev,
+      nationalId: digitsOnly,
+    }));
   };
 
-  useEffect(() => {
-    return () => {
-      if (profileImagePreview) {
-        URL.revokeObjectURL(profileImagePreview);
-      }
+  const handleAvatarChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarPreview(reader.result);
     };
-  }, [profileImagePreview]);
+    reader.readAsDataURL(file);
+  };
+
+  const validateForm = () => {
+    if (!formData.firstName.trim() || !formData.lastName.trim()) {
+      return "Please enter your first and last name.";
+    }
+    if (formData.nationalId.length !== 14) {
+      return "National ID must be exactly 14 digits.";
+    }
+    if (!formData.registrationType) {
+      return "Please select your registration type.";
+    }
+    if (!formData.address.trim()) {
+      return "Please enter your address.";
+    }
+    if (!formData.phone.trim()) {
+      return "Please enter your phone number.";
+    }
+    if (!formData.email.trim()) {
+      return "Please enter a valid email address.";
+    }
+    if (!isStrongPassword) {
+      return "Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.";
+    }
+    if (formData.password !== formData.confirmPassword) {
+      return "Passwords do not match! Please check and try again.";
+    }
+    return "";
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrorMessage("");
+    setError("");
 
-    if (formData.password !== formData.confirmPassword) {
-      setErrorMessage("Passwords do not match!");
-      return;
-    }
-
-    if (formData.nationalId.trim().length !== 14) {
-      setErrorMessage("National ID number must be exactly 14 digits.");
-      return;
-    }
-
-    if (!formData.registrationType) {
-      setErrorMessage("Please select a registration type.");
+    const validationError = validateForm();
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
     setIsLoading(true);
 
     try {
-      const payload = {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        nationalId: formData.nationalId.trim(),
-        registrationType: formData.registrationType,
-        address: formData.address.trim(),
-        phone: formData.phone.trim(),
-        email: formData.email.trim(),
-        password: formData.password,
-        avatarUrl: profileImageBase64 || "",
-      };
-
-      const response = await fetch("http://localhost:5000/api/auth/register", {
+      const response = await fetch(REGISTER_API, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          nationalId: formData.nationalId,
+          registrationType: formData.registrationType,
+          address: formData.address,
+          phone: formData.phone,
+          email: formData.email,
+          password: formData.password,
+          avatarUrl: avatarPreview || "",
+        }),
       });
 
-      const result = await response.json();
+      const data = await response.json();
 
-      if (response.ok) {
-        // حفظ بيانات المستخدم للدخول مباشرة
-        if (result.token) {
-          localStorage.setItem("authToken", result.token);
-        }
-        if (result.user) {
-          const userWithAvatar = {
-            ...result.user,
-            avatarUrl: profileImageBase64 || result.user.avatarUrl || "",
-          };
-          localStorage.setItem("user", JSON.stringify(userWithAvatar));
-        }
-
-        alert("Account created successfully!");
-        navigate("/");
-      } else {
-        setErrorMessage(
-          Array.isArray(result.message)
-            ? result.message.join(", ")
-            : result.message || "Failed to create account.",
-        );
+      if (!response.ok) {
+        const message = Array.isArray(data.message)
+          ? data.message.join(", ")
+          : data.message;
+        setError(message || "Failed to create account.");
+        return;
       }
-    } catch (error) {
-      console.error("Registration error:", error);
-      setErrorMessage(
-        "تعذر الاتصال بالسيرفر، تأكد من تشغيل السيرفر على البورت 5000.",
+
+      if (data.token) {
+        localStorage.setItem("authToken", data.token);
+      }
+      if (data.user) {
+        localStorage.setItem("user", JSON.stringify(data.user));
+      }
+
+      alert("Account created successfully! Welcome to EcoCycle.");
+
+      if (data.user?.role === "company") {
+        navigate("/corporate");
+      } else if (data.user?.role === "delivery") {
+        navigate("/delivery");
+      } else {
+        navigate("/");
+      }
+    } catch (err) {
+      console.error("Registration failed:", err);
+      setError(
+        "Cannot connect to server. Please make sure the backend is running.",
       );
     } finally {
       setIsLoading(false);
@@ -137,63 +165,49 @@ function CreateAccount() {
 
       <div className="register-container">
         <form className="register-form" onSubmit={handleSubmit}>
-          <h2 className="form-title">CREATE YOUR ACCOUNT</h2>
+          <h2 className="form-title">CREATE ACCOUNT</h2>
 
-          {errorMessage && (
-            <div
-              className="error-alert"
-              style={{
-                color: "#e11d48",
-                fontSize: "13px",
-                textAlign: "center",
-                fontWeight: "bold",
-                marginBottom: "15px",
-              }}
-            >
-              {errorMessage}
-            </div>
-          )}
-
-          {/* Profile Picture Section */}
           <div className="avatar-section">
-            <input
-              type="file"
-              id="profile-upload"
-              accept="image/*"
-              onChange={handleImageChange}
-              hidden
-            />
-            <label htmlFor="profile-upload" className="avatar-upload-label">
+            <label htmlFor="avatar-upload" className="avatar-upload-label">
               <div className="avatar-circle-large">
-                {profileImagePreview ? (
+                {avatarPreview ? (
                   <img
-                    src={profileImagePreview}
+                    src={avatarPreview}
                     alt="Profile Preview"
                     className="avatar-img"
                   />
                 ) : (
                   <i className="bi bi-person-fill avatar-icon"></i>
                 )}
-                <div className="add-badge">
-                  <i className="bi bi-camera-fill"></i>
-                </div>
+                <span className="add-badge">
+                  <i className="bi bi-plus-lg"></i>
+                </span>
               </div>
-              <span className="upload-text">Upload Photo</span>
+              <span className="upload-text">Upload Profile Photo</span>
             </label>
+            <input
+              id="avatar-upload"
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="hidden-avatar-input"
+            />
           </div>
 
-          {/* Name Row */}
+          {error && <div className="form-error-alert">{error}</div>}
+
           <div className="input-row">
             <div className="input-group">
               <label htmlFor="firstName">FIRST NAME</label>
               <div className="input-wrapper">
                 <i className="bi bi-person input-icon"></i>
                 <input
-                  type="text"
                   id="firstName"
-                  placeholder="First Name"
+                  type="text"
+                  name="firstName"
+                  placeholder="First name"
                   value={formData.firstName}
-                  onChange={handleInputChange}
+                  onChange={handleChange}
                   required
                 />
               </div>
@@ -204,174 +218,194 @@ function CreateAccount() {
               <div className="input-wrapper">
                 <i className="bi bi-person input-icon"></i>
                 <input
-                  type="text"
                   id="lastName"
-                  placeholder="Last Name"
+                  type="text"
+                  name="lastName"
+                  placeholder="Last name"
                   value={formData.lastName}
-                  onChange={handleInputChange}
+                  onChange={handleChange}
                   required
                 />
               </div>
             </div>
           </div>
 
-          {/* National ID */}
           <div className="input-group">
-            <label htmlFor="nationalId">NATIONAL ID NUMBER</label>
+            <label htmlFor="nationalId">NATIONAL ID (14 DIGITS)</label>
             <div className="input-wrapper">
-              <i className="bi bi-card-heading input-icon"></i>
+              <i className="bi bi-card-text input-icon"></i>
               <input
-                type="text"
                 id="nationalId"
-                placeholder="Your 14-digit ID Number"
-                maxLength="14"
+                type="text"
+                name="nationalId"
+                maxLength={14}
+                placeholder="Enter 14-digit National ID"
                 value={formData.nationalId}
-                onChange={handleInputChange}
+                onChange={handleNationalIdChange}
                 required
               />
             </div>
           </div>
 
-          {/* Registration type */}
           <div className="input-group">
-            <label htmlFor="registrationType">REGISTRATION TYPE</label>
-            <div className="input-wrapper">
-              <select
-                id="registrationType"
-                value={formData.registrationType}
-                onChange={handleInputChange}
-                required
-              >
-                <option value="personal">Personal account</option>
-                <option value="individual">Delivery account</option>
-                <option value="business">Business account</option>
-              </select>
-            </div>
+            <label htmlFor="registrationType">ACCOUNT TYPE</label>
+            <select
+              id="registrationType"
+              name="registrationType"
+              className="account-type-select"
+              value={formData.registrationType}
+              onChange={handleChange}
+              required
+            >
+              <option value="personal">Personal account</option>
+              <option value="delivery">Delivery account</option>
+              <option value="business">Business / Corporate account</option>
+            </select>
           </div>
 
-          {/* Address */}
           <div className="input-group">
             <label htmlFor="address">ADDRESS</label>
             <div className="input-wrapper">
-              <i className="bi bi-house input-icon"></i>
+              <i className="bi bi-geo-alt input-icon"></i>
               <input
-                type="text"
                 id="address"
-                placeholder="Street Address, City, State"
+                type="text"
+                name="address"
+                placeholder="Street, City, Governorate"
                 value={formData.address}
-                onChange={handleInputChange}
+                onChange={handleChange}
                 required
               />
             </div>
           </div>
 
-          {/* Phone */}
           <div className="input-group">
             <label htmlFor="phone">PHONE NUMBER</label>
             <div className="input-wrapper">
               <i className="bi bi-telephone input-icon"></i>
               <input
-                type="tel"
                 id="phone"
-                placeholder="+20 100 000 0000"
+                type="tel"
+                name="phone"
+                placeholder="01xxxxxxxxx"
                 value={formData.phone}
-                onChange={handleInputChange}
+                onChange={handleChange}
                 required
               />
             </div>
           </div>
 
-          {/* Email */}
           <div className="input-group">
             <label htmlFor="email">EMAIL ADDRESS</label>
             <div className="input-wrapper">
               <i className="bi bi-envelope input-icon"></i>
               <input
-                type="email"
                 id="email"
+                type="email"
+                name="email"
                 placeholder="example@email.com"
                 value={formData.email}
-                onChange={handleInputChange}
+                onChange={handleChange}
                 required
               />
             </div>
           </div>
 
-          {/* Password */}
           <div className="input-group">
             <label htmlFor="password">PASSWORD</label>
             <div className="input-wrapper">
               <i className="bi bi-lock input-icon"></i>
               <input
-                type={showPassword ? "text" : "password"}
                 id="password"
-                placeholder="••••••••"
+                type={showPassword ? "text" : "password"}
+                name="password"
+                placeholder="Create a strong password"
                 value={formData.password}
-                onChange={handleInputChange}
+                onChange={handleChange}
                 required
               />
               <button
                 type="button"
                 className="toggle-password-btn"
-                onClick={() => setShowPassword(!showPassword)}
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label="Toggle Password Visibility"
               >
                 <i
                   className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`}
                 ></i>
               </button>
             </div>
+
+            {formData.password.length > 0 && (
+              <ul className="password-rules-list">
+                <li className={passwordChecks.minLength ? "valid" : ""}>
+                  <i
+                    className={`bi ${passwordChecks.minLength ? "bi-check-circle-fill" : "bi-circle"}`}
+                  ></i>
+                  At least 8 characters
+                </li>
+                <li className={passwordChecks.hasUpper ? "valid" : ""}>
+                  <i
+                    className={`bi ${passwordChecks.hasUpper ? "bi-check-circle-fill" : "bi-circle"}`}
+                  ></i>
+                  One uppercase letter (A-Z)
+                </li>
+                <li className={passwordChecks.hasLower ? "valid" : ""}>
+                  <i
+                    className={`bi ${passwordChecks.hasLower ? "bi-check-circle-fill" : "bi-circle"}`}
+                  ></i>
+                  One lowercase letter (a-z)
+                </li>
+                <li className={passwordChecks.hasNumber ? "valid" : ""}>
+                  <i
+                    className={`bi ${passwordChecks.hasNumber ? "bi-check-circle-fill" : "bi-circle"}`}
+                  ></i>
+                  One number (0-9)
+                </li>
+                <li className={passwordChecks.hasSpecial ? "valid" : ""}>
+                  <i
+                    className={`bi ${passwordChecks.hasSpecial ? "bi-check-circle-fill" : "bi-circle"}`}
+                  ></i>
+                  One special character (@, #, $, %, etc.)
+                </li>
+              </ul>
+            )}
           </div>
 
-          {/* Confirm Password */}
           <div className="input-group">
             <label htmlFor="confirmPassword">CONFIRM PASSWORD</label>
             <div className="input-wrapper">
-              <i className="bi bi-lock-fill input-icon"></i>
+              <i className="bi bi-shield-lock input-icon"></i>
               <input
-                type={showConfirmPassword ? "text" : "password"}
                 id="confirmPassword"
-                placeholder="••••••••"
+                type={showConfirmPassword ? "text" : "password"}
+                name="confirmPassword"
+                placeholder="Re-enter password"
                 value={formData.confirmPassword}
-                onChange={handleInputChange}
+                onChange={handleChange}
                 required
               />
               <button
                 type="button"
                 className="toggle-password-btn"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-label="Toggle Confirm Password Visibility"
               >
                 <i
-                  className={`bi ${
-                    showConfirmPassword ? "bi-eye-slash" : "bi-eye"
-                  }`}
+                  className={`bi ${showConfirmPassword ? "bi-eye-slash" : "bi-eye"}`}
                 ></i>
               </button>
             </div>
           </div>
 
-          {/* Submit Button */}
           <button type="submit" className="submit-btn" disabled={isLoading}>
-            {isLoading ? "Creating Account..." : "Create Account"}
+            {isLoading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
           </button>
 
-          <p
-            style={{
-              textAlign: "center",
-              fontSize: "13px",
-              margin: "8px 0 0 0",
-              color: "#64748b",
-            }}
-          >
+          <p className="auth-redirect-text">
             Already have an account?{" "}
-            <Link
-              to="/login"
-              style={{
-                color: "#0d5c46",
-                fontWeight: "bold",
-                textDecoration: "none",
-              }}
-            >
-              Sign In
+            <Link to="/login" className="auth-redirect-link">
+              Login here
             </Link>
           </p>
         </form>

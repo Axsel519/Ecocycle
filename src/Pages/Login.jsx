@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../Components/Header";
+import { loginUser } from "../authService";
 import "../Styles/Login.css";
 
 function Login() {
@@ -24,7 +25,7 @@ function Login() {
   };
 
   const togglePasswordVisibility = () => {
-    setShowPassword((prevState) => !prevState);
+    setShowPassword((prev) => !prev);
   };
 
   const handleSubmit = async (e) => {
@@ -33,39 +34,31 @@ function Login() {
     setIsLoading(true);
 
     try {
-      // تصحيح الرابط الكامل لسيرفر NestJS
-      const response = await fetch("http://localhost:5000/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
+      const data = await loginUser(formData);
+      const role = data?.user?.role;
 
-      const data = await response.json();
-
-      if (response.ok) {
-        // حفظ التوكن وبيانات المستخدم في التخزين المحلي
-        if (data.token) {
-          localStorage.setItem("authToken", data.token);
-        }
-        if (data.user) {
-          localStorage.setItem("user", JSON.stringify(data.user));
-        }
-
-        navigate("/");
+      if (role === "admin") {
+        navigate("/dashboard");
+      } else if (role === "delivery") {
+        navigate("/delivery");
+      } else if (role === "company") {
+        navigate("/corporate");
       } else {
-        setErrorMessage(
-          Array.isArray(data.message)
-            ? data.message.join(", ")
-            : data.message || "Invalid email or password.",
-        );
+        navigate("/");
       }
     } catch (error) {
-      console.error("Login error:", error);
-      setErrorMessage(
-        "تعذر الاتصال بالسيرفر، تأكد من تشغيل السيرفر على البورت 5000.",
-      );
+      console.error("Login failed:", error);
+      const serverMsg = error.response?.data?.message;
+
+      if (serverMsg) {
+        setErrorMessage(
+          Array.isArray(serverMsg) ? serverMsg.join(", ") : serverMsg,
+        );
+      } else {
+        setErrorMessage(
+          "Cannot connect to server. Please make sure the backend is running on port 5000.",
+        );
+      }
     } finally {
       setIsLoading(false);
     }
@@ -77,12 +70,10 @@ function Login() {
 
       <main className="login-content">
         <div className="login-card-wrapper">
-          {/* Left Side - Image */}
           <div className="login-image-side">
             <img src="/images/per.png" alt="Login Illustration" />
           </div>
 
-          {/* Right Side - Form */}
           <div className="login-form-side">
             <form className="login-form" onSubmit={handleSubmit}>
               <div className="form-header">
@@ -93,18 +84,7 @@ function Login() {
               </div>
 
               {errorMessage && (
-                <div
-                  className="error-alert"
-                  style={{
-                    color: "#e11d48",
-                    fontSize: "13px",
-                    textAlign: "center",
-                    fontWeight: "bold",
-                    marginBottom: "15px",
-                  }}
-                >
-                  {errorMessage}
-                </div>
+                <div className="error-alert">{errorMessage}</div>
               )}
 
               <div className="input-group">

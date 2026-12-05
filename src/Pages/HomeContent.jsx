@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../Components/Header";
 import "../Styles/HomeContent.css";
@@ -35,6 +36,27 @@ const STEPS_DATA = [
 
 function Home() {
   const navigate = useNavigate();
+  const [isLoggedIn, setIsLoggedIn] = useState(() =>
+    Boolean(localStorage.getItem("authToken") && localStorage.getItem("user")),
+  );
+
+  useEffect(() => {
+    const checkAuth = () => {
+      setIsLoggedIn(
+        Boolean(
+          localStorage.getItem("authToken") && localStorage.getItem("user"),
+        ),
+      );
+    };
+
+    window.addEventListener("storage", checkAuth);
+    window.addEventListener("userUpdated", checkAuth);
+
+    return () => {
+      window.removeEventListener("storage", checkAuth);
+      window.removeEventListener("userUpdated", checkAuth);
+    };
+  }, []);
 
   const handleStartRecycling = () => {
     navigate("/scan");
@@ -46,7 +68,6 @@ function Home() {
 
   return (
     <div className="home-page-wrapper">
-      {/* Hero Section Container */}
       <div className="home-container">
         <Header />
 
@@ -66,25 +87,26 @@ function Home() {
             <div className="hero-buttons">
               <button
                 type="button"
-                className="btn btn-success"
+                className={`btn btn-success ${isLoggedIn ? "btn-full-width" : ""}`}
                 onClick={handleStartRecycling}
               >
                 START RECYCLING NOW
               </button>
 
-              <button
-                type="button"
-                className="btn btn-outline-success"
-                onClick={handleLogIn}
-              >
-                JOIN OUR WORLD
-              </button>
+              {!isLoggedIn && (
+                <button
+                  type="button"
+                  className="btn btn-outline-success"
+                  onClick={handleLogIn}
+                >
+                  JOIN OUR WORLD
+                </button>
+              )}
             </div>
           </div>
         </section>
       </div>
 
-      {/* Info / Steps Section */}
       <section className="info-section">
         <div className="info-header">
           <h2 className="info-title">Just four steps</h2>

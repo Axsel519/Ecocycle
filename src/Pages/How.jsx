@@ -7,7 +7,7 @@ function How() {
       <Header />
 
       <main className="how-hero-section">
-        <div className="how-illustration"></div>
+        <div className="how-illustration" aria-label="How EcoCycle Works"></div>
       </main>
     </div>
   );
